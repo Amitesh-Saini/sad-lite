@@ -1,0 +1,28 @@
+# Excluded from the build context (what `docker build .` sends to the builder).
+# Adapted from deploy-kit/.dockerignore for this repository.
+# Smaller context = faster builds; and anything in the context can leak
+# into a layer by accident.
+
+.git/
+.github/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.run_all.lock/
+
+# Generated outputs: the image builds its own.
+data/
+reports/
+enforcement/
+
+# Tests run in CI, not inside the shipped image.
+tests/
+
+# Never in an image.
+.env
+*.pem
+*.key
+secrets/

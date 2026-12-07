@@ -1,0 +1,64 @@
+# Continuous integration for SAD-Lite.
+# Adapted from deploy-kit/workflows/python-ci.yml. Changes: your real commands
+# (flat scripts, not python -m sadlite.*), Python 3.13 only (your pinned
+# packages were tested on 3.13; the kit's 3.10 would fail), no linter step
+# (add one later on purpose, not on interview day).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:      # a "Run workflow" button in the Actions tab
+
+concurrency:              # a newer push cancels the older run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest tests/ -q
+
+      - name: Pipeline smoke test
+        run: |
+          python generate_users.py --seed 42
+          python features.py
+          python score_rules.py
+          python score_model.py --seed 42
+          python evaluate.py
+
+  docker:
+    needs: test             # build the image only if the tests passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t sad-lite:${{ github.sha }} .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name svc -p 8080:8080 sad-lite:${{ github.sha }}
+          for i in $(seq 1 30); do
+            if curl -fs localhost:8080/readyz; then echo " ready after ${i}s"; break; fi
+            sleep 1
+          done
+          curl -fs "localhost:8080/api/users/top?n=3" > /dev/null
+          docker logs svc
+          docker rm -f svc
