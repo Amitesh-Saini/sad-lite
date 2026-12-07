@@ -68,12 +68,16 @@ Live demo: <https://sad-lite.onrender.com> (Render free tier: the first request 
 
 `service/api.py` is a small standard-library HTTP service over the pipeline's verified outputs:
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /healthz` | Liveness: the process is up |
-| `GET /readyz` | Readiness: the `rules`, `model` and `features` stages loaded and every file matched its manifest hash |
-| `GET /api/users/top?n=10&by=rules` | Top accounts by rule score (`by=model` for the Isolation Forest ranking) |
-| `GET /api/users/<user_id>` | One account: both scores, rule evidence and caveats, selected features |
+| Endpoint | Try it | Purpose |
+|---|---|---|
+| `GET /api/users/<user_id>` | [user_00777](https://sad-lite.onrender.com/api/users/user_00777) | One account: both scores, rule evidence and caveats, selected features |
+| `GET /api/users/top?n=10&by=rules` | [top 10 by rules](https://sad-lite.onrender.com/api/users/top?n=10&by=rules) | Top accounts by rule score |
+| `GET /api/users/top?n=10&by=model` | [top 10 by model](https://sad-lite.onrender.com/api/users/top?n=10&by=model) | Top accounts by Isolation Forest anomaly score |
+| `GET /readyz` | [readyz](https://sad-lite.onrender.com/readyz) | Readiness: the `rules`, `model` and `features` stages loaded and every file matched its manifest hash |
+| `GET /healthz` | [healthz](https://sad-lite.onrender.com/healthz) | Liveness: the process is up |
+| `GET /` | [index](https://sad-lite.onrender.com/) | Lists the endpoints |
+
+The service is a JSON API, so a browser shows raw JSON. `user_00777` is the top-ranked account by rules (rank 45 by the model), which shows how the two methods differ.
 
 Every response carries an `X-Request-ID` header (reused if the caller sent one), and every request is logged with it.
 
