@@ -146,7 +146,7 @@ def handle_index(_query) -> tuple[int, dict]:
         "service": "sad-lite",
         "endpoints": ["/healthz", "/readyz", "/api/users/top?n=10&by=rules",
                       "/api/users/top?n=10&by=model", "/api/users/<user_id>"],
-        "note": "synthetic data only (v1.1)",
+        "note": "synthetic data only",
     }
 
 
