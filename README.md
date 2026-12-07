@@ -1,3 +1,5 @@
+[![CI](https://github.com/Amitesh-Saini/sad-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/Amitesh-Saini/sad-lite/actions/workflows/ci.yml)
+
 # SAD-Lite
 
 Suspicious-activity detection and triage for a simulated cloud-gaming service. It covers rule and Isolation Forest scoring with provenance-checked stages, account investigation, evidence-backed enforcement, game-level anomaly monitoring, and a deterministic agent workflow that prepares reviewable configuration changes on local Git branches.
@@ -59,3 +61,35 @@ python -m pytest tests/ -q
 ## Outputs
 
 Generated stages go to `data/`, reports to `reports/`, and enforcement records to `enforcement/`. All three are ignored by Git.
+
+## Deployment
+
+Live demo: <https://sad-lite.onrender.com> (Render free tier: the first request after about 15 idle minutes can take up to a minute while the service starts).
+
+`service/api.py` is a small standard-library HTTP service over the pipeline's verified outputs:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /healthz` | Liveness: the process is up |
+| `GET /readyz` | Readiness: the `rules`, `model` and `features` stages loaded and every file matched its manifest hash |
+| `GET /api/users/top?n=10&by=rules` | Top accounts by rule score (`by=model` for the Isolation Forest ranking) |
+| `GET /api/users/<user_id>` | One account: both scores, rule evidence and caveats, selected features |
+
+Every response carries an `X-Request-ID` header (reused if the caller sent one), and every request is logged with it.
+
+Run it locally:
+
+```bash
+docker build -t sad-lite .
+docker run --rm -p 8080:8080 sad-lite
+curl localhost:8080/readyz
+```
+
+How a change reaches production:
+
+1. A pull request triggers CI: the full test suite, a pipeline smoke test, an image build, and a check that the container becomes ready.
+2. Merging to `main` triggers Render to build the `Dockerfile` (two stages, non-root user, pipeline run at build time, ground-truth labels removed from the image).
+3. Render starts the new container alongside the old one and switches traffic only after `/readyz` returns 200, so deploys have no downtime. Rollback redeploys a previous image.
+
+This is a demonstration deployment of a small service with synthetic data baked into the image at build time. It is not a production system: in production the scores would be read at runtime from a database or object store, so data and code could change independently.
+
